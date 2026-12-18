@@ -8,6 +8,7 @@ import {
 import { TbBrandCSharp } from "react-icons/tb";
 import camcyberLogo from "../assets/logos/camcyber.png";
 import cadtLogo from "../assets/logos/cadt.png";
+import spaceTechLogo from "../assets/logos/space-tech.webp";
 
 export const profile = {
   name: "Chey Rotana",
@@ -111,6 +112,7 @@ export interface JourneyStop {
   title: string;
   org: string;
   text: string;
+  short?: string; // one line for the card when the text is long
   kind: "study" | "project" | "work" | "next";
   projectId?: string; // links the stop to its card in the Work section
   logo?: string; // the organisation's own logo, shown on the stop instead of the project's app icon
@@ -132,6 +134,7 @@ export const journey: JourneyStop[] = [
     range: "Apr – Jun 2026",
     title: "CamCyber",
     org: "Mobile Developer Intern · Digital Tech Team",
+    short: "Built the HR system for the Ministry of Land Management (MLMUPC), used by about 3,000 officers.",
     text: "Joined the CamCyber Digital Tech Team as a mobile developer intern, building the HR system for the Ministry of Land Management, Urban Planning and Construction (MLMUPC), used by about 3,000 officers. In the Flutter app: attendance with daily to yearly reports, leave and mission requests, and a Telegram Mini App with automatic sign-in. In the Angular web app: officer CVs and profiles, organization statistics and attendance timelines, all in Khmer and English.",
     kind: "work",
     projectId: "hrm-mlmupc",
@@ -142,10 +145,20 @@ export const journey: JourneyStop[] = [
     range: "Jul 2026 – Present",
     title: "CamCyber",
     org: "Full-Stack Developer Intern · Digital Tech Team",
+    short: "HRM for the National Institute of Statistics, face-scan check-ins and the PhumiYerng app.",
     text: "Stayed on as a full-stack developer intern, building platforms for government and the communities they serve: HRM for the National Institute of Statistics (Angular web app and NestJS backend), a Raspberry Pi connector that turns on-site face scans into real-time check-ins, and the Flutter app for PhumiYerng, a marketplace and community-tourism app for the World Bank-backed LASED III program.",
     kind: "work",
     projectId: "hrm-nis",
     logo: camcyberLogo,
+  },
+  {
+    date: "Nov 2026",
+    range: "Nov 2026 – Aug 2027",
+    title: "Satellite & Space Technology",
+    org: "Fast-Track · CADT IDT",
+    text: "A fast-track program in satellite and space technology, alongside my degree.",
+    kind: "study",
+    logo: spaceTechLogo,
   },
   {
     date: "Now",

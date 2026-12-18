@@ -448,7 +448,7 @@ function RouteJourney() {
                         </div>
                         <h3 className="heading mt-1.5 text-xl sm:text-2xl text-fg">{stop.title}</h3>
                         <p className="text-xs sm:text-sm font-semibold text-muted">{stop.org}</p>
-                        <p className="mt-2 text-xs sm:text-sm text-muted leading-relaxed">{stop.text}</p>
+                        <p className="mt-2 text-xs sm:text-sm text-muted leading-relaxed">{stop.short ?? stop.text}</p>
                         {stop.projectId && (
                           <span className="journey-card-link mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
                             See the project <ArrowRight size={13} />
