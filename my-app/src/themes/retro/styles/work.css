@@ -582,10 +582,18 @@ html[data-rfx][data-theme="retro"] #work [data-in]:is(.retro-hf, .retro-sc > *) 
   font-size: 0.6rem;
 }
 
-/* Work, wide projects (web, games): a clean window. A title bar with three lamps and the name, the screens
-   all cropped alike from the top, a cover first, and no record peeking out behind */
+/* Work, laptop projects (web, games, kiosks): a clean window. A title bar with three lamps and the name, the
+   screens all cropped alike from the top, and no record peeking out behind */
+/* one column as wide as the device, never as wide as the screens inside it (an auto column grows to fit
+   them, and the window would crop their right side) */
+.retro-sc-device,
+.retro-sc-screen {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .retro-sc-screen {
   display: grid;
+  min-width: 0;
 }
 
 .retro-sc-stage[data-wide="true"] .retro-sc-record {
@@ -640,50 +648,6 @@ html[data-rfx][data-theme="retro"] #work [data-in]:is(.retro-hf, .retro-sc > *) 
   text-transform: uppercase;
   text-align: center;
   color: rgb(243 181 68 / 0.7);
-}
-
-.retro-sc-cover {
-  grid-area: 1 / 1;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 8px;
-  aspect-ratio: 16 / 10;
-  padding: 24px;
-  text-align: center;
-  color: #f4e6c8;
-  background-image: radial-gradient(ellipse at 50% 30%, rgb(255 255 255 / 0.14), transparent 65%) !important;
-  opacity: 0;
-  transition: opacity 0.5s;
-}
-
-.retro-sc-cover[data-on="true"] {
-  opacity: 1;
-}
-
-.retro-sc-cover[data-light] {
-  color: #1f2a44;
-  background-image: radial-gradient(ellipse at 50% 30%, rgb(0 0 0 / 0.04), transparent 65%) !important;
-}
-
-.retro-sc-stage[data-wide="true"] .retro-sc-device .retro-sc-cover img {
-  width: 76px;
-  height: 76px;
-  aspect-ratio: auto;
-  object-fit: contain;
-  border-radius: 18px;
-  opacity: 1;
-}
-
-.retro-sc-cover strong {
-  margin-top: 6px;
-  font: italic 800 1.7rem / 1 "Fraunces", Georgia, serif;
-}
-
-.retro-sc-cover small {
-  max-width: 30ch;
-  font: 500 0.85rem / 1.4 "Fraunces", Georgia, serif;
-  opacity: 0.8;
 }
 
 /* Work: the three columns line up along the top (the list, the screen's top edge, the notes). The stage keeps
@@ -902,4 +866,62 @@ html[data-rfx][data-theme="retro"] #work [data-in]:is(.retro-hf, .retro-sc > *) 
   .retro-sc-stage[data-wide="true"] {
     justify-content: center;
   }
+}
+
+/* Work: the Phone | Window switch, for a project with screens for both. Two pressed-in keys on a cream
+   plate, like the arrows beside it; the pressed one sits lower and goes amber. */
+.retro-sc-frame {
+  display: flex;
+  gap: 4px;
+  margin-left: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #1a110b;
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.5);
+}
+
+.retro-sc-frame button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #c9b48f;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.retro-sc-frame button:hover {
+  color: #f1e4c6;
+}
+
+.retro-sc-frame button[aria-pressed="true"] {
+  background: #e8a91c;
+  color: #2b1a0e;
+  box-shadow: 0 2px 0 #7a5510;
+  cursor: default;
+}
+
+.retro-sc .retro-sc-frame button:focus-visible {
+  outline: 2px solid #ffd27a;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .retro-sc-frame button {
+    transition: none;
+  }
+}
+
+/* Work: a frame with no real screens of its own yet shows the project's other screens fitted inside it,
+   whole and letterboxed on the screen's black, never stretched or cropped */
+.retro-sc-screen[data-fit] {
+  background: #0e0a07;
+}
+
+.retro-sc-stage .retro-sc-screen[data-fit] img {
+  object-fit: contain;
+  object-position: center;
 }

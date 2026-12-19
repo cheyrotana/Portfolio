@@ -93,6 +93,7 @@ export function MetroNavClock() {
 const LINE_OF: Record<string, { code: string; name: string }> = {
   mobile: { code: "M", name: "Mobile line" },
   web: { code: "W", name: "Web line" },
+  ai: { code: "A", name: "AI & Data line" },
   hardware: { code: "H", name: "Hardware line" },
   game: { code: "G", name: "Game line" },
 };

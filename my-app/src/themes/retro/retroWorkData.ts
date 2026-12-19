@@ -1,5 +1,8 @@
 // Retro theme, Work: what both Work layouts (the hi-fi turntable and the screens-first stage) share.
 import type { IconType } from "react-icons";
+import {
+  SiCaddy, SiDocker, SiFastapi, SiGithubactions, SiMinio, SiMongodb, SiNextdotjs, SiQiskit, SiScikitlearn,
+} from "react-icons/si";
 import { TbArrowsSplit, TbDatabase, TbRoute, TbStack2 } from "react-icons/tb";
 import { skillGroups } from "../../data/profile";
 import { CATEGORIES, type Project } from "../../data/projects";
@@ -14,6 +17,10 @@ export const LABELS: Record<string, string> = {
   unifinder: "#9a4a2a",
   modula: "#c97a3e",
   "frost-guard": "#9bb7c4",
+  vmenu: "#ff6545",
+  qss: "#67703a",
+  "road-damage": "#c97a3e",
+  discovery: "#3a7ca5",
 };
 
 export const kindOf = (p: Project) =>
@@ -29,6 +36,16 @@ export const TECH_ICONS: Record<string, IconType> = {
   go_router: TbRoute,
   Riverpod: TbArrowsSplit,
   Drift: TbDatabase,
+  // the team projects' stacks, not in Skills
+  Docker: SiDocker,
+  "GitHub Actions": SiGithubactions,
+  Caddy: SiCaddy,
+  "Next.js": SiNextdotjs,
+  MongoDB: SiMongodb,
+  FastAPI: SiFastapi,
+  "scikit-learn": SiScikitlearn,
+  Qiskit: SiQiskit,
+  MinIO: SiMinio,
 };
 
 // A project's app icon (HRM's comes from its first build)

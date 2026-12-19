@@ -770,6 +770,10 @@
   background: #b0154f;
 }
 
+.metro-line-badge[data-line="ai"] {
+  background: #0e7c86;
+}
+
 .metro-line-badge[data-line="hardware"] {
   background: #1f7a45;
 }

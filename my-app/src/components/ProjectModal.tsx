@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Building2, CalendarDays, ExternalLink, Images, UserRound, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, CalendarDays, ExternalLink, Globe, Images, UserRound, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { FaGithub, FaYoutube } from "react-icons/fa";
 import type { Project } from "../data/projects";
@@ -17,7 +17,7 @@ interface ProjectModalProps {
 export function ProjectModal({ project, position, onClose, onPrev, onNext }: ProjectModalProps) {
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   // the case-study cover (client logo and app) leads the gallery
-  const photos = project.cover ? [project.cover, ...project.images] : project.images;
+  const photos = [...(project.cover ? [project.cover] : []), ...project.images, ...(project.extras ?? [])];
 
   // Keyboard: Esc closes, ← → switch projects. The photo viewer handles keys itself while open.
   useEffect(() => {
@@ -155,6 +155,11 @@ export function ProjectModal({ project, position, onClose, onPrev, onNext }: Pro
               {project.githubUrl && (
                 <a href={project.githubUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
                   <FaGithub size={16} /> Code
+                </a>
+              )}
+              {project.liveUrl && (
+                <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+                  <Globe size={16} /> Live site
                 </a>
               )}
               {project.demoUrl && (

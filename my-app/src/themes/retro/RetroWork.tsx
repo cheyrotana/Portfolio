@@ -1,8 +1,12 @@
 // Retro theme, Work: "Screens" (design P6: the app first): the track list on the left; in the middle the
-// project's real screens in a phone (or a wide frame for web and game screens) as a carousel, two more fanned behind and a small record behind it;
+// project's real screens as a carousel, in the frame of what it runs on (project.device): a phone, with two
+// more fanned behind and a small record behind it, or a laptop-style window. Only real screens: posters stay
+// in the case study. Every project opens in the phone and has a Phone | Window switch. Its real screens for
+// each frame are project.images (for project.device) and project.otherScreens (for the other one); a frame
+// with none yet shows the other frame's screens fitted inside it, letterboxed, never stretched or cropped;
 // short notes on the right. Every project's notes are always there, stacked, so nothing jumps on a change.
 // Styles: .retro-sc* in styles/work.css.
-import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, Github, Play } from "lucide-react";
+import { AppWindow, ArrowRight, ChevronLeft, ChevronRight, ExternalLink, Github, Globe, Play, Smartphone } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Project } from "../../data/projects";
 import { setRoomTrack } from "./retroRoomBus";
@@ -17,28 +21,23 @@ export function RetroWork({ projects, onOpen }: { projects: Project[]; onOpen: (
   );
 }
 
-// is a cover colour light (so its text goes dark)?
-const isLight = (hex?: string) => {
-  const m = hex?.match(/^#([0-9a-f]{6})$/i);
-  if (!m) return false;
-  const v = parseInt(m[1], 16);
-  return 0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255) > 170;
-};
-
 function RetroScreens({ projects, onOpen }: { projects: Project[]; onOpen: (id: string) => void }) {
   const { sideA, sideB, order, trackNo } = sides(projects);
   const [pickedId, setPickedId] = useState(order[0]?.id);
   const [shot, setShot] = useState(0);
-  const [wide, setWide] = useState<Record<string, boolean>>({}); // landscape screens (web, games): a wide frame
+  // the frame picked with the switch, per project (until then every project opens in the phone)
+  const [frameOf, setFrameOf] = useState<Record<string, Project["device"]>>({});
   const recordRef = useRef<HTMLSpanElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const lastId = useRef(pickedId);
   const k = Math.max(0, order.findIndex((p) => p.id === pickedId));
   const cur = order[k];
-  const isWide = cur ? (wide[cur.id] ?? false) : false;
-  // a wide project (web, game) opens on a cover (its logo and name on its own colour), then four screens
-  const shots = cur ? cur.images.slice(0, isWide ? 4 : 5) : [];
-  const n = Math.max(1, shots.length + (isWide ? 1 : 0));
+  const frame = (cur && frameOf[cur.id]) || "phone";
+  const isWide = frame === "laptop";
+  const own = !cur ? [] : frame === cur.device ? cur.images : (cur.otherScreens ?? []);
+  const fitted = own.length === 0; // no real screens for this frame yet: show the others, letterboxed
+  const shots = (fitted ? (cur?.images ?? []) : own).slice(0, 5);
+  const n = Math.max(1, shots.length);
   const on = shot % n;
 
   useEffect(() => {
@@ -98,6 +97,12 @@ function RetroScreens({ projects, onOpen }: { projects: Project[]; onOpen: (id: 
     if (next.id === cur.id) return;
     play("tick");
     setPickedId(next.id);
+    setShot(0);
+  };
+  const pickFrame = (f: Project["device"]) => {
+    if (f === frame) return;
+    play("tick");
+    setFrameOf((m) => ({ ...m, [cur.id]: f }));
     setShot(0);
   };
   const onKey = (e: KeyboardEvent) => {
@@ -163,7 +168,7 @@ function RetroScreens({ projects, onOpen }: { projects: Project[]; onOpen: (id: 
         <span className="retro-sc-record" ref={recordRef} aria-hidden="true">
           <span style={{ background: LABELS[cur.id] ?? LABELS.hrm }}>{icon && <img src={icon} alt="" />}</span>
         </span>
-        {!isWide && shots.length > 2 && (
+        {!isWide && !fitted && shots.length > 2 && (
           <>
             <img className="retro-sc-fan is-left" src={shots[(on + 1) % n]} alt="" aria-hidden="true" />
             <img className="retro-sc-fan is-right" src={shots[(on + 2) % n]} alt="" aria-hidden="true" />
@@ -184,54 +189,39 @@ function RetroScreens({ projects, onOpen }: { projects: Project[]; onOpen: (id: 
               <b>{cur.title}</b>
             </span>
           )}
-          <span className="retro-sc-screen">
-            {isWide && cur.cover && <img src={cur.cover} alt="" data-on={on === 0} />}
-            {isWide && !cur.cover && (
-              <span
-                className="retro-sc-cover"
-                data-on={on === 0}
-                data-light={isLight(cur.splash?.bg) || undefined}
-                style={{ background: cur.splash?.bg ?? "#1a110b" }}
-              >
-                {(cur.splash?.logo ?? icon) && <img src={cur.splash?.logo ?? icon} alt="" />}
-                <strong>{cur.title}</strong>
-                <small>{cur.summary}</small>
-              </span>
-            )}
+          <span className="retro-sc-screen" data-fit={fitted || undefined}>
             {shots.map((src, i) => (
-              <img
-                key={src}
-                src={src}
-                alt=""
-                data-on={(isWide ? i + 1 : i) === on}
-                onLoad={
-                  i === 0
-                    ? (e) => {
-                        const img = e.currentTarget;
-                        const w = img.naturalWidth > img.naturalHeight;
-                        setWide((m) => (m[cur.id] === w ? m : { ...m, [cur.id]: w }));
-                      }
-                    : undefined
-                }
-              />
+              <img key={src} src={src} alt="" data-on={i === on} />
             ))}
           </span>
         </button>
-        {n > 1 && (
-          <div className="retro-sc-controls">
-            <button type="button" className="retro-sc-arrow" onClick={() => setShot(on - 1 + n)} aria-label="Previous screen">
-              <ChevronLeft size={18} aria-hidden="true" />
-            </button>
-            <span className="retro-sc-dots">
-              {Array.from({ length: n }, (_, i) => (
-                <button key={i} type="button" data-on={i === on} onClick={() => setShot(i)} aria-label={`Screen ${i + 1}`} />
-              ))}
+        <div className="retro-sc-controls">
+            {n > 1 && (
+              <>
+                <button type="button" className="retro-sc-arrow" onClick={() => setShot(on - 1 + n)} aria-label="Previous screen">
+                  <ChevronLeft size={18} aria-hidden="true" />
+                </button>
+                <span className="retro-sc-dots">
+                  {Array.from({ length: n }, (_, i) => (
+                    <button key={i} type="button" data-on={i === on} onClick={() => setShot(i)} aria-label={`Screen ${i + 1}`} />
+                  ))}
+                </span>
+                <button type="button" className="retro-sc-arrow" onClick={() => setShot(on + 1)} aria-label="Next screen">
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+              </>
+            )}
+            <span className="retro-sc-frame" role="group" aria-label="Show the screens on">
+              <button type="button" aria-pressed={!isWide} onClick={() => pickFrame("phone")} title="Phone">
+                <Smartphone size={16} aria-hidden="true" />
+                <span className="sr-only">Phone</span>
+              </button>
+              <button type="button" aria-pressed={isWide} onClick={() => pickFrame("laptop")} title="Window">
+                <AppWindow size={16} aria-hidden="true" />
+                <span className="sr-only">Window</span>
+              </button>
             </span>
-            <button type="button" className="retro-sc-arrow" onClick={() => setShot(on + 1)} aria-label="Next screen">
-              <ChevronRight size={18} aria-hidden="true" />
-            </button>
           </div>
-        )}
       </div>
 
       {/* The notes */}
@@ -280,8 +270,13 @@ function RetroScreens({ projects, onOpen }: { projects: Project[]; onOpen: (id: 
                     <Github size={16} aria-hidden="true" />
                   </a>
                 )}
+                {p.liveUrl && (
+                  <a href={p.liveUrl} target="_blank" rel="noreferrer" aria-label={`${p.title} live site`}>
+                    <Globe size={16} aria-hidden="true" />
+                  </a>
+                )}
                 {p.demoUrl && (
-                  <a href={p.demoUrl} target="_blank" rel="noreferrer" aria-label={`${p.title} live`}>
+                  <a href={p.demoUrl} target="_blank" rel="noreferrer" aria-label={`${p.title} demo video`}>
                     <ExternalLink size={16} aria-hidden="true" />
                   </a>
                 )}
