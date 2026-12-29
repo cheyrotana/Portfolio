@@ -1,13 +1,13 @@
-// Background music, generated live with the Web Audio API (no audio files). Two original tracks:
+// Background music. Two original tracks, the first generated live with the Web Audio API:
 //  - Persona and Metro: a jazz-funk groove in F minor (drums, a syncopated bass line, electric-piano chords
 //    and, every other time round, a short vibraphone melody);
-//  - Retro: late-night 70s soul on a record (brushed drums and a rim click, a round bass, warm Rhodes over a
-//    D♭ major progression, soft strings and, every other time round, a flute melody), with the record's
-//    crackle and hiss and a slight wobble in the pitch.
-// The track follows the theme, also while it plays. Off by default; the choice is remembered. Browsers only
-// allow sound after the visitor interacts, so a remembered "on" waits for the first click/key.
+//  - Retro: a slow lo-fi loop (public/audio/retro-lofi.mp3) with a slight wobble in the pitch, like a record.
+//    If the file doesn't load, the generated late-night soul track plays instead.
+// The track follows the theme, also while it plays. Off until the visitor turns it on, except in Retro, where the
+// opening's needle drop starts it (playFromNeedle); the choice is remembered. Browsers only allow sound after the
+// visitor interacts, so music that may not start yet waits for the first click/key.
 
-const KEY = "portfolio-bgm";
+const KEY = "portfolio-music";
 
 const read = () => {
   try {
@@ -52,6 +52,34 @@ export function setBgm(next: boolean) {
   else stop();
 }
 
+const wantsMusic = () => read() !== "0";
+const isRetro = () => document.documentElement.dataset.theme === "retro";
+
+/** The needle touches the record in the Retro opening: the music starts, unless the visitor has turned it off.
+ *  Returns whether it plays. */
+export function playFromNeedle() {
+  if (on && live) return true;
+  if (!isRetro() || !wantsMusic()) return false;
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+    onFirstInput(playFromNeedle);
+    return false;
+  }
+  on = true;
+  listeners.forEach((l) => l());
+  start();
+  return true;
+}
+
+function onFirstInput(run: () => void) {
+  const once = () => {
+    window.removeEventListener("click", once);
+    window.removeEventListener("keydown", once);
+    run();
+  };
+  window.addEventListener("click", once);
+  window.addEventListener("keydown", once);
+}
+
 export const toggleBgm = () => setBgm(!on);
 
 // ── The tracks ───────────────────────────────────────────────────────────────
@@ -66,6 +94,7 @@ interface Track {
   schedule: (ac: AudioContext, n: number, t: number) => void;
   begin?: (ac: AudioContext) => void;
   end?: () => void;
+  file?: { url: string; length: number }; // a recorded loop, `length` seconds long
 }
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
@@ -163,8 +192,6 @@ const SOUL_MELODY: Phrase = [
   [7, 4, 66, 2], [7, 6, 68, 2], [7, 8, 70, 8],
 ];
 
-let hiss: AudioBufferSourceNode | null = null;
-
 const SOUL: Track = {
   bpm: 84,
   wobble: 0.0011, // about ±7 cents
@@ -172,25 +199,6 @@ const SOUL: Track = {
   bars: 8,
   tone: 5200,
   volume: 0.2,
-  begin(ac) {
-    // the record's surface: a quiet hiss under everything
-    if (!noiseBuf || !master) return;
-    hiss = ac.createBufferSource();
-    hiss.buffer = noiseBuf;
-    hiss.loop = true;
-    const f = ac.createBiquadFilter();
-    f.type = "bandpass";
-    f.frequency.value = 5000;
-    f.Q.value = 0.5;
-    const g = ac.createGain();
-    g.gain.value = 0.035;
-    hiss.connect(f).connect(g).connect(master);
-    hiss.start();
-  },
-  end() {
-    hiss?.stop();
-    hiss = null;
-  },
   schedule(ac, n, t) {
     const s = n % 16;
     const bar = Math.floor(n / 16) % 8;
@@ -215,12 +223,61 @@ const SOUL: Track = {
     if (cycle % 2 === 1) {
       for (const [b, st, m, len] of SOUL_MELODY) if (b === bar && st === s) flute(ac, t, m, len);
     }
-    // the record's crackle
-    if (Math.random() < 0.22) crackle(ac, t + Math.random() * stepLen);
   },
 };
 
-const trackFor = () => (document.documentElement.dataset.theme === "retro" ? SOUL : FUNK);
+// The file has PRE_ROLL seconds of the loop's own end before it and of its start after it, so an MP3's padding never shows.
+const PRE_ROLL = 0.12;
+const loops = new Map<string, AudioBuffer | "failed">();
+let record: AudioBufferSourceNode | null = null;
+
+const LOFI: Track = {
+  bpm: 76,
+  wobble: 0.0008,
+  swing: 0,
+  bars: 16,
+  tone: 9000,
+  volume: 0.6,
+  file: { url: "/audio/retro-lofi.mp3", length: 50.52633 },
+  begin(ac) {
+    const buffer = loops.get(LOFI.file!.url);
+    if (!master || !(buffer instanceof AudioBuffer)) return;
+    record = ac.createBufferSource();
+    record.buffer = buffer;
+    record.loop = true;
+    record.loopStart = PRE_ROLL;
+    record.loopEnd = PRE_ROLL + LOFI.file!.length;
+    record.connect(master);
+    record.start(0, PRE_ROLL);
+  },
+  end() {
+    record?.stop();
+    record = null;
+  },
+  schedule() {},
+};
+
+const trackFor = () => {
+  if (document.documentElement.dataset.theme !== "retro") return FUNK;
+  return loops.get(LOFI.file!.url) === "failed" ? SOUL : LOFI;
+};
+
+const loading = new Map<string, Promise<void>>();
+function load(ac: AudioContext, url: string) {
+  const pending = loading.get(url) ?? fetchLoop(ac, url);
+  loading.set(url, pending);
+  return pending;
+}
+
+async function fetchLoop(ac: AudioContext, url: string) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(String(res.status));
+    loops.set(url, await ac.decodeAudioData(await res.arrayBuffer()));
+  } catch {
+    loops.set(url, "failed");
+  }
+}
 
 // ── The instruments ──────────────────────────────────────────────────────────
 
@@ -373,22 +430,6 @@ function rim(ac: AudioContext, t: number, vol: number) {
 /** A brush swept across the snare: soft noise that swells in. */
 function brush(ac: AudioContext, t: number, vol: number) {
   noise(ac, t, 0.16, "bandpass", 4200, vol, 0.7, 0.03);
-}
-
-/** One click or pop of dust on the record. */
-function crackle(ac: AudioContext, t: number) {
-  if (!noiseBuf || !master) return;
-  const src = ac.createBufferSource();
-  src.buffer = noiseBuf;
-  const f = ac.createBiquadFilter();
-  const pop = Math.random() < 0.08;
-  f.type = pop ? "lowpass" : "highpass";
-  f.frequency.value = pop ? 1400 : 2600;
-  const g = ac.createGain();
-  env(g, t, (pop ? 0.12 : 0.04) * (0.4 + Math.random()), 0.0008, pop ? 0.02 : 0.006);
-  src.connect(f).connect(g).connect(master);
-  src.start(t, Math.random() * 0.9);
-  src.stop(t + 0.05);
 }
 
 function bass(ac: AudioContext, t: number, midi: number, len: number, vol: number) {
@@ -561,7 +602,15 @@ function start() {
   window.clearTimeout(stopTimer);
   void ctx.resume();
   window.clearInterval(timer);
-  switchTrack(trackFor());
+  const next = trackFor();
+  if (next.file && !loops.has(next.file.url)) {
+    track.end?.();
+    void load(ctx, next.file.url).then(() => {
+      if (on) start();
+    });
+    return;
+  }
+  switchTrack(next);
   step = 0;
   nextTime = ctx.currentTime + 0.08;
   const now = ctx.currentTime;
@@ -597,16 +646,17 @@ export function bgmLevels(out: Uint8Array<ArrayBuffer>) {
 }
 
 if (typeof window !== "undefined") {
-  // Music left on last visit starts with the first click or key press.
-  if (on) {
-    const begin = () => {
-      window.removeEventListener("pointerdown", begin);
-      window.removeEventListener("keydown", begin);
-      if (on) start();
-    };
-    window.addEventListener("pointerdown", begin);
-    window.addEventListener("keydown", begin);
-  }
+  // Music left on last visit starts with the first click or key press; in Retro's opening, with the needle. Safari
+  // only allows sound that was set up during that click, so it's made ready then.
+  onFirstInput(() => {
+    const opening = isRetro() && document.documentElement.dataset.gate === "in";
+    if (on && !opening) start();
+    else if (isRetro() && wantsMusic() && !ctx) {
+      ctx = setup();
+      void ctx?.resume();
+      if (ctx && LOFI.file && !loops.has(LOFI.file.url)) void load(ctx, LOFI.file.url);
+    }
+  });
   // A theme change while the music plays fades into the other track.
   new MutationObserver(() => {
     if (!on || !ctx || ctx.state !== "running" || trackFor() === track || !master) return;

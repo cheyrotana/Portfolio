@@ -17,7 +17,7 @@
 // Styles: .retro-gate* and .retro-hero* in styles/opening.css.
 import { ArrowDown, ArrowRight, ChevronsRight, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
-import { isBgmLive, setBgm } from "../../lib/bgm";
+import { playFromNeedle, setBgm } from "../../lib/bgm";
 import { NAV_SECTIONS } from "../../data/sections";
 import { profile, socials } from "../../data/profile";
 import { useBgmOn } from "../../hooks/interactive";
@@ -80,7 +80,7 @@ export function RetroGateway() {
     root.style.removeProperty("--boot-still");
     root.style.removeProperty("--boot-x");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let dropped = false; // the opening's needle is down (for the crackle)
+    let dropped = false; // the opening's needle is down (for the music)
     let p = 0; // where the move is, 0 → END
     // A page that comes back already open (a reload past the opening): the room is there at once, but my name,
     // the highlights, the navbar and the corner player come in as at the end of the move. `ui` is where they
@@ -184,13 +184,13 @@ export function RetroGateway() {
       // 4 · the sky warms in behind the rings, the hills rise over the sun, then the hero
       if (skyRef.current) skyRef.current.style.opacity = String(seg(p, 0.1, 0.3));
       // the room is there from the disc screen, dim; it lights up as the camera pulls back from the record
-      // the room: the needle drop, the lights, the camera (RetroRoom); a crackle as the needle touches down
-      // (none if the music already has it down)
+      // the room: the needle drop, the lights, the camera (RetroRoom); the music as the needle touches
+      // down (a tick if it's turned off)
       const t = p / END;
       setHeroProgress(t);
       if (t >= NEEDLE_DOWN && !dropped) {
         dropped = true;
-        if (raf && !isBgmLive()) play("tick");
+        if (raf && !playFromNeedle()) play("tick");
       } else if (t < NEEDLE_DOWN - 0.05) dropped = false;
       if (groundRef.current)
         groundRef.current.style.transform = `translateY(${((1 - ease(seg(p, 0.48, 0.24))) * 45).toFixed(2)}vh)`;
@@ -283,6 +283,7 @@ export function RetroGateway() {
         angle = 0;
         render();
         turn();
+        if (reduced && !instant && dir > 0) playFromNeedle();
         return;
       }
       // from rest the record spins up first; otherwise it is already turning
